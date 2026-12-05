@@ -1,6 +1,10 @@
-# AgenticFlow
+# Keel
 
-A code-first, deterministic AI agent framework for TypeScript and Node.js.
+[![tests](https://github.com/alainszerdahelyi/keel/actions/workflows/test.yml/badge.svg)](https://github.com/alainszerdahelyi/keel/actions/workflows/test.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A code-first, deterministic AI agent framework for TypeScript and Node.js. Like a keel under a boat, it keeps agents on course: typed in and out, inside a hard budget, and on the record.
+
+> **Status: MVP.** The full test suite runs offline against `MockProvider`. The Anthropic, OpenAI and Ollama adapters have not yet been run against live endpoints, so treat them as untested in production.
 
 There's no visual builder and no chain-of-chains abstraction. An agent is a class with a Zod contract, a set of typed tools and a hard budget. Every call it makes is retried, can fall back to another provider, and gets cached and priced in USD. Each step lands in an audit log you can query.
 
@@ -16,9 +20,18 @@ Agent ──► LLMBridge ──► cache? ──► Anthropic ──(fail)─�
 - Node.js 22.5 or later. The SQLite sink and cache use the built-in `node:sqlite`, which prints an `ExperimentalWarning` on Node 22.
 - TypeScript 5.x or 7.x, ESM (`"type": "module"`).
 
+Install from GitHub (not published to npm yet; the build runs on install):
+
 ```bash
+npm install github:alainszerdahelyi/keel
+```
+
+Or work on the repo itself:
+
+```bash
+git clone https://github.com/alainszerdahelyi/keel.git && cd keel
 npm install
-npm test            # 85 unit tests
+npm test            # 88 unit tests
 npm run typecheck   # strict tsc over src, tests, examples
 npm run example     # offline demo, no API key needed, $0
 npm run build       # emits dist/
@@ -28,7 +41,7 @@ npm run build       # emits dist/
 
 ```ts
 import { z } from "zod";
-import { Agent, AnthropicProvider, AuditLogger, defineTool, JsonlFileSink, LLMBridge, OllamaProvider } from "agenticflow";
+import { Agent, AnthropicProvider, AuditLogger, defineTool, JsonlFileSink, LLMBridge, OllamaProvider } from "keelagent";
 
 const lookupOrder = defineTool({
   name: "lookup_order",
@@ -84,7 +97,7 @@ Each transition is checked against a fixed table, returned in `result.transition
   - `maxTokens` caps total input + output tokens per run.
   - `maxCostUsd` caps USD per run. Before each call, the agent estimates the input and prices it at the worst case across every configured provider. It then lowers `max_tokens` so the call can't exceed what's left. If even a minimal call won't fit, it throws `BudgetExceededError` without calling the provider. After each call it uses the real reported usage and stops if a provider over-reported.
   - With a cost budget and a model that has no registered price, it throws `UnknownPricingError` instead of guessing.
-- **Errors.** Everything thrown is an `AgenticFlowError` subclass with a stable `code`: `BudgetExceededError`, `SchemaValidationError`, `AllProvidersFailedError`, `RefusalError`, `UnknownPricingError`. Errors that end a run carry `error.run`, which holds the run ID, steps and what was spent.
+- **Errors.** Everything thrown is an `KeelError` subclass with a stable `code`: `BudgetExceededError`, `SchemaValidationError`, `AllProvidersFailedError`, `RefusalError`, `UnknownPricingError`. Errors that end a run carry `error.run`, which holds the run ID, steps and what was spent.
 - **Safety with truncated output.** If a response hits the output limit, its tool calls are never executed, because they may be incomplete.
 
 ### LLMBridge (`src/core/LLMBridge.ts`)
@@ -106,7 +119,7 @@ Each transition is checked against a fixed table, returned in `result.transition
 | `AnthropicProvider` | Official `@anthropic-ai/sdk` | Defaults to `claude-opus-5-5`. Credentials come from `ANTHROPIC_API_KEY` or `ant auth login`. SDK retries are off because the bridge handles them. Automatic prompt caching is on by default. Anthropic's server-side refusal fallback (`fallbacks: "default"`) is also on by default; turn it off with `serverSideFallback: false`. Native content blocks, including thinking blocks, are replayed unchanged on later turns. `effort` is optional. |
 | `OpenAIProvider` | `fetch`, Chat Completions | Works with any compatible endpoint through `baseUrl`. Register a price for your model with `PricingTable`. |
 | `OllamaProvider` | `fetch`, `/api/chat` | Uses `temperature: 0` and a fixed seed for reproducibility. Free in the pricing table. |
-| `MockProvider` (`agenticflow/testing`) | none | Scripted, deterministic responses for tests and offline development. `withFailures()` injects outages. |
+| `MockProvider` (`keelagent/testing`) | none | Scripted, deterministic responses for tests and offline development. `withFailures()` injects outages. |
 
 To add a provider, implement `LLMProvider.complete(request, { signal })` and throw `ProviderError` with the correct `retryable` flag.
 
@@ -188,5 +201,9 @@ examples/      customer-support.ts
 
 - There's no streaming yet. Calls are non-streaming, so keep `maxOutputTokensPerCall` modest (the default is 4096).
 - The OpenAI and Ollama adapters are tested against recorded response shapes, not live endpoints.
-- Default prices cover Anthropic models (list prices as of 2026-11). Register prices for other models.
+- Default prices cover Anthropic models (standard list prices as of 2026-12), including Haiku 5.5's higher rates for prompts over 100k tokens. Batch, fast mode, US-only inference and 1-hour cache writes are not modelled; register your own prices for those and for other providers.
 - Agents don't keep conversation state between `run()` calls. For memory across runs, use a `LongTermStore`.
+
+## License
+
+[MIT](LICENSE) © 2026 Alain Szerdahelyi

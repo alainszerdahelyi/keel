@@ -9,7 +9,7 @@
 import { z } from "zod";
 import {
   Agent,
-  AgenticFlowError,
+  KeelError,
   AnthropicProvider,
   AuditLogger,
   BudgetExceededError,
@@ -158,7 +158,7 @@ async function handle(label: string, agent: typeof supportAgent, ticket: z.input
     if (err instanceof BudgetExceededError) {
       console.log(`  ✋ stopped by ${err.kind} budget: ${err.message}`);
       console.log(`  spent before stopping: ${usd(err.run?.usage.costUsd ?? 0)}`);
-    } else if (err instanceof AgenticFlowError) {
+    } else if (err instanceof KeelError) {
       console.log(`  ✖ ${err.code}: ${err.message}`);
     } else {
       throw err;

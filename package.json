@@ -1,25 +1,58 @@
 {
-  "name": "agenticflow",
+  "name": "keelagent",
   "version": "0.1.0",
   "description": "Code-first, deterministic AI agent framework for TypeScript: typed agents, provider fallback, budgets and audit logs.",
+  "keywords": [
+    "ai",
+    "agents",
+    "llm",
+    "typescript",
+    "anthropic",
+    "claude",
+    "openai",
+    "ollama",
+    "zod",
+    "audit-log",
+    "deterministic"
+  ],
+  "author": "Alain Szerdahelyi <hello@alainsz.com> (https://alainsz.com)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alainszerdahelyi/keel.git"
+  },
+  "homepage": "https://github.com/alainszerdahelyi/keel#readme",
+  "bugs": {
+    "url": "https://github.com/alainszerdahelyi/keel/issues"
+  },
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "private": true,
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./testing": { "types": "./dist/testing/index.d.ts", "import": "./dist/testing/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
-    "example": "tsx examples/customer-support.ts"
+    "example": "tsx examples/customer-support.ts",
+    "prepare": "npm run build"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

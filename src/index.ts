@@ -6,8 +6,8 @@ export { InMemoryLongTermStore, ShortTermMemory, recallAsContext, tokenize } fro
 export type { LongTermStore, MemoryEntry, RecallOptions, ShortTermMemoryOptions } from "./core/Memory.js";
 export { InMemoryResponseCache, SqliteResponseCache } from "./core/cache.js";
 export type { CachedEntry, ResponseCache } from "./core/cache.js";
-export { DEFAULT_PRICES, PricingTable } from "./core/pricing.js";
-export type { ModelPrice } from "./core/pricing.js";
+export { DEFAULT_PRICES, LONG_CONTEXT_MARGIN, PricingTable } from "./core/pricing.js";
+export type { ModelPrice, TokenPrices } from "./core/pricing.js";
 export { heuristicCounter, messageTokens, requestTokens } from "./core/tokens.js";
 export type { TokenCounter } from "./core/tokens.js";
 export * from "./core/errors.js";

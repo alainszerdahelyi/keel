@@ -158,6 +158,17 @@ describe("LLMBridge", () => {
     expect(makeBridge({ providers: [a, c] }).worstCasePrice()).toBeUndefined();
   });
 
+  it("uses long-context rates in the worst case only when the prompt could cross the threshold", () => {
+    const h = new MockProvider({ name: "anthropic", model: "claude-haiku-5-5", script: [ok("")] });
+    const bridge = makeBridge({ providers: [h] });
+    // short prompt: base rates ($0.10 in, 5m cache write $0.125, $0.50 out)
+    expect(bridge.worstCasePrice(1_000)).toEqual({ inputPerToken: 0.125e-6, outputPerToken: 0.5e-6 });
+    // 70k estimated tokens x 1.5 margin > 100k: long-context rates ($0.50 in, $0.625 write, $2.50 out)
+    expect(bridge.worstCasePrice(70_000)).toEqual({ inputPerToken: 0.625e-6, outputPerToken: 2.5e-6 });
+    // no estimate: assume the worst
+    expect(bridge.worstCasePrice()).toEqual({ inputPerToken: 0.625e-6, outputPerToken: 2.5e-6 });
+  });
+
   it("omits prompts from logs when logContent is false", async () => {
     const { AuditLogger, MemorySink } = await import("../src/monitoring/AuditLogger.js");
     const sink = new MemorySink();

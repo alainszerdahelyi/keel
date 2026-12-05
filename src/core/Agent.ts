@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { AuditLogger } from "../monitoring/AuditLogger.js";
 import {
-  AgenticFlowError,
+  KeelError,
   BudgetExceededError,
   InvalidTransitionError,
   RefusalError,
@@ -256,7 +256,7 @@ export class Agent<I extends z.ZodType, O extends z.ZodType> {
           maxOut = Math.min(maxOut, left);
         }
         if (cfg.budget?.maxCostUsd !== undefined) {
-          const price = cfg.bridge.worstCasePrice();
+          const price = cfg.bridge.worstCasePrice(estIn);
           if (!price) {
             const p = cfg.bridge.providers.find((x) => !cfg.bridge.pricing.get(x.name, x.model))!;
             throw new UnknownPricingError(p.name, p.model);
@@ -361,14 +361,14 @@ export class Agent<I extends z.ZodType, O extends z.ZodType> {
         state = "failed";
       }
       const error = err instanceof Error ? err : new Error(String(err));
-      if (error instanceof AgenticFlowError) {
+      if (error instanceof KeelError) {
         error.run = { runId, agent: this.name, state: "failed", steps: step, usage: { ...usage } };
       }
       log?.log({
         type: "run.end", runId, agent: this.name, step,
         inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, costUsd: usage.costUsd,
         latencyMs: now() - started,
-        data: { status: "failed", error: error.message, code: (error as Partial<AgenticFlowError>).code },
+        data: { status: "failed", error: error.message, code: (error as Partial<KeelError>).code },
       });
       throw error;
     }

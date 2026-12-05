@@ -8,7 +8,7 @@ export interface RunSnapshot {
   usage: TokenUsage & { costUsd: number };
 }
 
-export class AgenticFlowError extends Error {
+export class KeelError extends Error {
   readonly code: string;
   /** Set by Agent.run when the error ends a run: what was spent before it failed. */
   run?: RunSnapshot;
@@ -21,7 +21,7 @@ export class AgenticFlowError extends Error {
 }
 
 /** A single provider call failed. `retryable` says whether the same provider may succeed on retry. */
-export class ProviderError extends AgenticFlowError {
+export class ProviderError extends KeelError {
   readonly provider: string;
   readonly retryable: boolean;
   readonly status: number | undefined;
@@ -48,7 +48,7 @@ export interface FailedAttempt {
   latencyMs: number;
 }
 
-export class AllProvidersFailedError extends AgenticFlowError {
+export class AllProvidersFailedError extends KeelError {
   readonly attempts: FailedAttempt[];
   constructor(attempts: FailedAttempt[]) {
     super(
@@ -61,7 +61,7 @@ export class AllProvidersFailedError extends AgenticFlowError {
 
 export type BudgetKind = "tokens" | "cost" | "steps";
 
-export class BudgetExceededError extends AgenticFlowError {
+export class BudgetExceededError extends KeelError {
   readonly kind: BudgetKind;
   readonly limit: number;
   readonly used: number;
@@ -76,7 +76,7 @@ export class BudgetExceededError extends AgenticFlowError {
   }
 }
 
-export class SchemaValidationError extends AgenticFlowError {
+export class SchemaValidationError extends KeelError {
   readonly issues: unknown;
   constructor(code: "INPUT_INVALID" | "OUTPUT_INVALID", message: string, issues: unknown) {
     super(code, message);
@@ -84,7 +84,7 @@ export class SchemaValidationError extends AgenticFlowError {
   }
 }
 
-export class UnknownPricingError extends AgenticFlowError {
+export class UnknownPricingError extends KeelError {
   constructor(provider: string, model: string) {
     super(
       "UNKNOWN_PRICING",
@@ -93,13 +93,13 @@ export class UnknownPricingError extends AgenticFlowError {
   }
 }
 
-export class RefusalError extends AgenticFlowError {
+export class RefusalError extends KeelError {
   constructor(provider: string, model: string) {
     super("REFUSAL", `Model ${provider}/${model} declined the request`);
   }
 }
 
-export class InvalidTransitionError extends AgenticFlowError {
+export class InvalidTransitionError extends KeelError {
   constructor(from: string, to: string) {
     super("INVALID_TRANSITION", `Illegal agent state transition ${from} -> ${to}`);
   }

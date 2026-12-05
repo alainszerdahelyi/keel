@@ -2,7 +2,7 @@ import type { AuditLogger } from "../monitoring/AuditLogger.js";
 import { InMemoryResponseCache, type ResponseCache } from "./cache.js";
 import { AllProvidersFailedError, ProviderError, type FailedAttempt } from "./errors.js";
 import { sha256, stableStringify } from "./hash.js";
-import { PricingTable } from "./pricing.js";
+import { LONG_CONTEXT_MARGIN, PricingTable } from "./pricing.js";
 import type { LLMProvider, LLMRequest, LLMResponse } from "./types.js";
 
 export interface RetryPolicy {
@@ -117,17 +117,29 @@ export class LLMBridge {
   }
 
   /**
-   * Worst-case USD cost of a call across all configured providers, given an
-   * input estimate and an output cap. Undefined if any provider is unpriced.
+   * Worst-case USD price per token across all configured providers.
+   * Undefined if any provider is unpriced.
+   *
+   * Long-context rates count whenever the estimated prompt could cross a
+   * model's threshold. The estimate is heuristic and newer tokenizers produce
+   * more tokens for the same text, so it is scaled by LONG_CONTEXT_MARGIN first.
+   * Without an estimate, long-context rates always count.
    */
-  worstCasePrice(): { inputPerToken: number; outputPerToken: number } | undefined {
+  worstCasePrice(estInputTokens?: number): { inputPerToken: number; outputPerToken: number } | undefined {
     let input = 0;
     let output = 0;
     for (const p of this.providers) {
       const price = this.pricing.get(p.name, p.model);
       if (!price) return undefined;
-      input = Math.max(input, price.inputPerMTok / 1e6, (price.cacheWritePerMTok ?? price.inputPerMTok * 1.25) / 1e6);
-      output = Math.max(output, price.outputPerMTok / 1e6);
+      const lc = price.longContext;
+      const tiers =
+        lc && (estInputTokens === undefined || estInputTokens * LONG_CONTEXT_MARGIN > lc.thresholdTokens)
+          ? [price, lc]
+          : [price];
+      for (const t of tiers) {
+        input = Math.max(input, t.inputPerMTok / 1e6, (t.cacheWritePerMTok ?? t.inputPerMTok * 1.25) / 1e6);
+        output = Math.max(output, t.outputPerMTok / 1e6);
+      }
     }
     return { inputPerToken: input, outputPerToken: output };
   }

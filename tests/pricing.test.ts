@@ -34,7 +34,25 @@ describe("PricingTable", () => {
     expect(p.cost("ollama", "llama3.2", { inputTokens: 1e6, outputTokens: 1e6 })).toBe(0);
   });
 
+  it("prices Fable 5.1 cache reads at $0.25 per MTok", () => {
+    const p = new PricingTable();
+    expect(p.cost("anthropic", "claude-fable-5-1", { inputTokens: 0, outputTokens: 0, cacheReadTokens: 1_000_000 })).toBe(0.25);
+  });
+
+  it("bills a whole call at long-context rates once the prompt exceeds the threshold", () => {
+    const p = new PricingTable();
+    // Haiku 5.5: $0.10 / $0.50 up to 100k prompt tokens, $0.50 / $2.50 above
+    expect(p.cost("anthropic", "claude-haiku-5-5", { inputTokens: 100_000, outputTokens: 1_000_000 })).toBeCloseTo(0.01 + 0.5, 10);
+    // cache reads count toward the prompt length and are billed at 10% of the long-context input rate
+    expect(
+      p.cost("anthropic", "claude-haiku-5-5", { inputTokens: 1_000, outputTokens: 1_000_000, cacheReadTokens: 100_000 }),
+    ).toBeCloseTo(1_000 * 0.5e-6 + 2.5 + 100_000 * 0.05e-6, 10);
+  });
+
   it("rejects negative prices", () => {
     expect(() => new PricingTable({}).register("x", { inputPerMTok: -1, outputPerMTok: 0 })).toThrow(RangeError);
+    expect(() =>
+      new PricingTable({}).register("x", { inputPerMTok: 1, outputPerMTok: 1, longContext: { thresholdTokens: 10, inputPerMTok: 1, outputPerMTok: -1 } }),
+    ).toThrow(RangeError);
   });
 });

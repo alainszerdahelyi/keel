@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { Agent, defineTool, extractJson, type AgentConfig } from "../src/core/Agent.js";
 import {
-  AgenticFlowError, AllProvidersFailedError, BudgetExceededError, RefusalError, SchemaValidationError, UnknownPricingError,
+  KeelError, AllProvidersFailedError, BudgetExceededError, RefusalError, SchemaValidationError, UnknownPricingError,
 } from "../src/core/errors.js";
 import { InMemoryLongTermStore } from "../src/core/Memory.js";
 import { callTool, finalAnswer, MockProvider, outage } from "../src/testing/index.js";
@@ -97,7 +97,7 @@ describe("Agent", () => {
     const err = await agent.run({ question: "q" }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(SchemaValidationError);
     expect((err as SchemaValidationError).code).toBe("OUTPUT_INVALID");
-    expect((err as AgenticFlowError).run).toMatchObject({ runId: "run-1", state: "failed", steps: 2 });
+    expect((err as KeelError).run).toMatchObject({ runId: "run-1", state: "failed", steps: 2 });
   });
 
   it("accepts a JSON text answer when the model skips the tool", async () => {
@@ -205,7 +205,7 @@ describe("Agent", () => {
     expect(err).toBeInstanceOf(BudgetExceededError);
     expect((err as BudgetExceededError).kind).toBe("cost");
     expect(provider.calls).toBe(1); // second call never made
-    expect((err as AgenticFlowError).run!.usage.costUsd).toBeCloseTo(0.024, 6);
+    expect((err as KeelError).run!.usage.costUsd).toBeCloseTo(0.024, 6);
   });
 
   it("detects overspend when a provider reports more usage than the cap allowed", async () => {
@@ -262,7 +262,7 @@ describe("Agent", () => {
     const { agent } = agentWith([outage("anthropic")]);
     const err = await agent.run({ question: "q" }).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AllProvidersFailedError);
-    expect((err as AgenticFlowError).run?.state).toBe("failed");
+    expect((err as KeelError).run?.state).toBe("failed");
   });
 
   it("injects relevant long-term memory into the first message", async () => {
