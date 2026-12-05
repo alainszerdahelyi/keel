@@ -4,7 +4,7 @@
 
 A code-first, deterministic AI agent framework for TypeScript and Node.js. Like a keel under a boat, it keeps agents on course: typed in and out, inside a hard budget, and on the record.
 
-> **Status: MVP.** The full test suite runs offline against `MockProvider`. The Anthropic adapter has also run live against the Claude API with the bundled example (claude-opus-5-5, 5 tickets, 7 calls, cost recorded to the list price including prompt-cache reads and writes). The OpenAI and Ollama adapters have not yet been run against live endpoints.
+> **Status: MVP.** The full test suite runs offline against `MockProvider`. The Anthropic adapter has also run live against the Claude API with the bundled example (claude-opus-5-5, 5 tickets, 7 calls, cost recorded to the list price including prompt-cache reads and writes). The Ollama adapter has run live too, with gemma4:e4b on a Mac mini: in `LIVE=1 CHAOS=1` mode it served the first step of a ticket and Claude finished the same conversation. The OpenAI adapter has not yet been run against a live endpoint.
 
 There's no visual builder and no chain-of-chains abstraction. An agent is a class with a Zod contract, a set of typed tools and a hard budget. Every call it makes is retried, can fall back to another provider, and gets cached and priced in USD. Each step lands in an audit log you can query.
 
@@ -200,7 +200,7 @@ examples/      customer-support.ts
 ## Known limits of this MVP
 
 - There's no streaming yet. Calls are non-streaming, so keep `maxOutputTokensPerCall` modest (the default is 4096).
-- The OpenAI and Ollama adapters are tested against recorded response shapes, not live endpoints.
+- The OpenAI adapter is tested against recorded response shapes only, not a live endpoint.
 - Default prices cover Anthropic models (standard list prices as of 2026-12), including Haiku 5.5's higher rates for prompts over 100k tokens. Batch, fast mode, US-only inference and 1-hour cache writes are not modelled; register your own prices for those and for other providers.
 - Agents don't keep conversation state between `run()` calls. For memory across runs, use a `LongTermStore`.
 
