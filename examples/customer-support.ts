@@ -95,9 +95,10 @@ function simulatedModel(req: LLMRequest) {
   };
 }
 
+const live = process.env.LIVE === "1";
+const chaos = live ? process.env.CHAOS === "1" : true;
+
 function buildProviders(): LLMProvider[] {
-  const live = process.env.LIVE === "1";
-  const chaos = live ? process.env.CHAOS === "1" : true;
 
   let primary: LLMProvider = live
     ? new AnthropicProvider({ model: "claude-opus-5-5", effort: "low" })
@@ -166,10 +167,14 @@ async function handle(label: string, agent: typeof supportAgent, ticket: z.input
   }
 }
 
-await handle("Ticket 1: primary is down (HTTP 529); the fallback serves step 1, the primary resumes for step 2", supportAgent, {
-  customerMessage: "Hi, where is my order A-1001? (reach me at dana@example.com)",
-});
-await handle("Ticket 2: delayed order, the primary has recovered", supportAgent, {
+await handle(
+  chaos
+    ? "Ticket 1: primary is down (HTTP 529); the fallback serves step 1, the primary resumes for step 2"
+    : "Ticket 1: order lookup, the primary answers directly",
+  supportAgent,
+  { customerMessage: "Hi, where is my order A-1001? (reach me at dana@example.com)" },
+);
+await handle(chaos ? "Ticket 2: delayed order, the primary has recovered" : "Ticket 2: delayed order", supportAgent, {
   customerMessage: "My order A-1002 still hasn't arrived.",
 });
 await handle("Ticket 3: the same question again, answered from cache", supportAgent, {

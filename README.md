@@ -4,7 +4,7 @@
 
 A code-first, deterministic AI agent framework for TypeScript and Node.js. Like a keel under a boat, it keeps agents on course: typed in and out, inside a hard budget, and on the record.
 
-> **Status: MVP.** The full test suite runs offline against `MockProvider`. The Anthropic, OpenAI and Ollama adapters have not yet been run against live endpoints, so treat them as untested in production.
+> **Status: MVP.** The full test suite runs offline against `MockProvider`. The Anthropic adapter has also run live against the Claude API with the bundled example (claude-opus-5-5, 5 tickets, 7 calls, cost recorded to the list price including prompt-cache reads and writes). The OpenAI and Ollama adapters have not yet been run against live endpoints.
 
 There's no visual builder and no chain-of-chains abstraction. An agent is a class with a Zod contract, a set of typed tools and a hard budget. Every call it makes is retried, can fall back to another provider, and gets cached and priced in USD. Each step lands in an audit log you can query.
 
